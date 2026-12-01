@@ -1,0 +1,39 @@
+# pull https://github.com/theverygaming/bwaaaa (My Nix-inspired package manager)
+# commit 88af2433577e6d4db52c37f2f2d6e05528049454. Drop this file under meow/meow.bwaaaa
+# and run 'go build main.go && ./main'
+# and it should work. Import paths are still fucky so do it all from the bwaaaa project root!
+let
+    input = "57
+57
+55
+57
+76
+78
+57
+45
+43
+78
+43
+76
+43
+78
+57
+45
+57
+76
+43
+43
+76";
+    lib = builtins.import "./meow/lib/default.bwaaaa" {};
+in
+let
+    idlist = lib.lists.map lib.strings.toInt (lib.strings.splitString "\n" input);
+    ids = lib.lists.unique idlist;
+    idCounts = lib.lists.map (id: {
+        id = id;
+        count = lib.lists.count (x: x == id) idlist;
+    }) ids;
+    part1 = lib.lists.foldl' (acc: elem: acc * elem.id) 1 (lib.lists.take 3 (lib.lists.sort (a: b: a.count > b.count) idCounts));
+    part2 = lib.lists.foldl' (acc: elem: acc * elem.id) 1 (lib.lists.take 3 (lib.lists.sort (a: b: a.count < b.count) idCounts));
+in
+lib.abort part2
