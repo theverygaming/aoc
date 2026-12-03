@@ -1,0 +1,64 @@
+# pull https://github.com/theverygaming/bwaaaa (My Nix-inspired package manager)
+# commit 158360af8647951e66c8e9cb1eee9ab9b0b85fe1. Drop this file under meow/meow.bwaaaa
+# and run 'go build main.go && ./main'
+# and it should work. Import paths are still fucky so do it all from the bwaaaa project root!
+let
+    input = "obbvb";
+    lib = builtins.import "./meow/lib/default.bwaaaa" {};
+in
+let
+    nWaypointTypes = 6;
+    robotProgramIn = lib.lists.map (x: lib.attrsets.getAttr x {
+        "r" = 0;
+        "o" = 1;
+        "y" = 2;
+        "g" = 3;
+        "b" = 4;
+        "v" = 5;
+    }) (lib.strings.stringToCharList input);
+    robot = program: lib.lists.foldl' (acc: nextWaypointN: 
+        let
+            currentWaypointN = acc.currentPos % nWaypointTypes;
+            x = if nextWaypointN > currentWaypointN then nextWaypointN - currentWaypointN else (nextWaypointN + (nWaypointTypes - currentWaypointN));
+            nAdvance = lib.warn (
+                "robot moves:"
+                + " current: " + (lib.toString acc.currentPos)
+                + " current N: " + (lib.toString currentWaypointN)
+                + " next N: " + (lib.toString nextWaypointN)
+                + " add: " + (lib.toString x)
+                + " correct?: " + (lib.toString (((acc.currentPos + x) % nWaypointTypes) == nextWaypointN))
+            ) x;
+        in
+        rec {
+            currentPos = acc.currentPos + nAdvance;
+        }
+    ) rec {
+        currentPos = 0;
+    } program;
+    part1 = (robot robotProgramIn).currentPos;
+    part2 = (robot (
+        lib.lists.foldl'
+        (acc: elem: 
+        let
+            sortedRem = lib.lists.sort (a: b: a < b) acc.programRemaining;
+            prevVal = if lib.lists.length acc.programOut > 0 then lib.lists.last acc.programOut else 0;
+            nextValA = lib.lists.first sortedRem;
+            nextValB = lib.lists.last sortedRem;
+            switch = nextValA != prevVal;
+            nextVal = if switch then nextValB else nextValA;
+        in
+        {
+            programOut = acc.programOut + [ (lib.warn ("next instr: " + (lib.toString nextVal)) nextVal) ];
+            programRemaining = if switch then lib.lists.dropEnd 1 sortedRem else lib.lists.drop 1 sortedRem;
+        })
+        {
+            programOut = [];
+            programRemaining = robotProgramIn;
+        }
+        robotProgramIn).programOut
+    ).currentPos;
+in
+lib.abort (
+    "part 1: " + (lib.toString part1)
+    + " part 2: " + (lib.toString part2)
+)
