@@ -1,0 +1,42 @@
+# pull https://github.com/theverygaming/bwaaaa (My Nix-inspired package manager)
+# commit 8fc9a253d9e1bd08cb274f665f7f5714fab33bba. Drop this file under meow/meow.bwaaaa
+# and run 'go build main.go && ./main'
+# and it should work. Import paths are still fucky so do it all from the bwaaaa project root!
+let
+    input = "#####
+#####
+#####
+#####
+#####";
+    lib = builtins.import "./meow/lib/default.bwaaaa" {};
+in
+let
+    pitch = lib.strings.stringLength (lib.lists.first (lib.strings.splitString "\n" input));
+    map = lib.lists.map (x: x == "#") (lib.lists.filter (x: x != "\n") (lib.strings.stringToCharList input));
+    checkSquare = map: topLeftIdx:
+        lib.lists.foldl'
+        (acc: i:
+            acc + (
+                let
+                    pdist = i + 1;
+                in
+                if
+                    (pdist < (pitch - (topLeftIdx % pitch))) # the closer we are to the edge of the map the less maximum pdist we are allowed (otherwise we overflow to the next line counting more squares than there are!)
+                    && (topLeftIdx + (pitch * pdist) + pdist < lib.lists.length map) # would we go out of bounds?
+                    && (
+                        (lib.lists.elemAt map topLeftIdx) # top left
+                        && (lib.lists.elemAt map (topLeftIdx + pdist)) # top right
+                        && (lib.lists.elemAt map (topLeftIdx + (pitch * pdist))) # bottom left
+                        && (lib.lists.elemAt map (topLeftIdx + (pitch * pdist) + pdist)) # bottom right
+                    )
+                then 1 else 0
+            )
+        )
+        0
+        (lib.lists.genList (i: i) (pitch - 1))
+    ;
+    part1 = lib.lists.foldl' (acc: i: acc + (checkSquare map i)) 0 (lib.lists.genList (i: i) (lib.lists.length map));
+in
+lib.abort (
+    "part 1: " + (lib.toString part1)
+)
